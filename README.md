@@ -113,10 +113,10 @@ Aquí se incluirá el diagrama de la red.
 <img width="756" height="497" alt="image" src="https://github.com/user-attachments/assets/18090bc5-a297-4038-a07d-65cc7efb1bcf" />
 
 
-Para el DHCP y DNS, usamos un UbuntuServer con Pihole.
-Para el Servidor WEB, usamos un WindowsServer y IIS, para la pagina usamos HTML, Apache, PHP, JavaScript, CSS.
-Para el backup usamos un UbuntuServer.
-Para la Base de Datos usamos un WindowsServer, con MySQL y PHPmyadmin.
+- Para el DHCP y DNS, usamos un UbuntuServer con Pihole.
+- Para el Servidor WEB, usamos un WindowsServer y IIS, para la pagina usamos HTML, Apache, PHP, JavaScript, CSS.
+- Para el backup usamos un UbuntuServer.
+- Para la Base de Datos usamos un WindowsServer, con MySQL y PHPmyadmin.
 </details>
 
 <details>
