@@ -89,14 +89,52 @@ El proyecto va dirigido a negocios que necesiten soporte en la organización de 
 <details>
 <summary><strong>4. Arquitectura del software</strong></summary>
 
-Aquí se explicará cómo está estructurado el software y cómo se relacionan sus diferentes componentes.
+La arquitectura de SubitGo es **cliente-servidor**: el cliente (navegador) accede a la aplicación web servida por Apache, la lógica de negocio se ejecuta en PHP y los datos se guardan en MySQL.
+
+### Funcionalidades
+
+| ID | Prioridad | Objetivo | Funcionalidad | Fecha de entrega | Estado |
+| :---: | :---: | --- | --- | :---: | :---: |
+| ID01 | Alta | Permitir el acceso seguro a la aplicación. | Crear un sistema de registro, inicio y cierre de sesión de usuarios. | 11/12/2026 | Pendiente |
+| ID02 | Alta | Gestionar la información de la peluquería. | Crear un apartado de perfil del negocio para modificar nombre, dirección, teléfono, correo y descripción. | 18/12/2026 | Pendiente |
+| ID03 | Alta | Organizar las citas de la peluquería. | Crear un calendario donde se puedan visualizar las citas por día, semana y mes. | 15/01/2027 | Pendiente |
+| ID04 | Alta | Facilitar la gestión de las reservas. | Permitir crear, modificar, cancelar y consultar citas. | 22/01/2027 | Pendiente |
+| ID05 | Alta | Guardar la información de los clientes. | Crear una ficha individual de cada cliente con sus datos personales y de contacto. | 29/01/2027 | Pendiente |
+| ID06 | Alta | Organizar la disponibilidad de la peluquería. | Configurar los horarios de apertura, descansos, días festivos y vacaciones. | 05/02/2027 | Pendiente |
+| ID07 | Media | Gestionar los productos de la peluquería. | Crear un apartado de inventario para controlar productos, cantidades, precios y proveedores. | 12/02/2027 | Pendiente |
+| ID08 | Media | Controlar las existencias. | Permitir establecer un stock mínimo y mostrar avisos cuando un producto esté por agotarse. | 19/02/2027 | Pendiente |
+| ID09 | Media | Facilitar la gestión económica. | Crear y consultar facturas con número, cliente, fecha de emisión, vencimiento y concepto. | 26/02/2027 | Pendiente |
+| ID10 | Media | Organizar los trabajadores. | Permitir registrar y gestionar los usuarios que trabajan en la peluquería. | 05/03/2027 | Pendiente |
+| ID11 | Media | Proteger la información del negocio. | Crear un sistema de permisos para controlar el acceso a citas, facturación e inventario. | 12/03/2027 | Pendiente |
+| ID12 | Baja | Facilitar la búsqueda de información. | Incorporar filtros para buscar citas y clientes por nombre, fecha o estado. | 19/03/2027 | Pendiente |
+| ID13 | Baja | Mejorar la consulta de información. | Permitir consultar los datos de contacto de los clientes desde sus fichas. | 26/03/2027 | Pendiente |
+
+### Fases del proyecto
+
+- **Diciembre 2026:** Sistema de acceso y configuración inicial.
+- **Enero 2027:** Calendario, citas y clientes.
+- **Febrero 2027:** Horarios, inventario y facturación.
+- **Marzo 2027:** Trabajadores, permisos y mejoras complementarias.
+
+**Fecha de finalización prevista: 26 de marzo de 2027.**
 
 </details>
 
 <details>
 <summary><strong>5. Tecnologías a utilizar</strong></summary>
 
-Aquí se detallarán las tecnologías, lenguajes, frameworks y herramientas utilizadas en el proyecto.
+### Tabla de componentes del sistema
+
+| Componente de sistema | Tecnología o framework | Versión | Puerto | Descripción de uso o requisitos | Enlace a documentación |
+| --- | --- | --- | --- | --- | --- |
+| Hardware | Dell Optiplex 7480 AIO, 11th Gen Intel Core i7-11700, 16 GB RAM, NVMe 1 TB, Ethernet | Windows 11 | — | Equipo físico que aloja el servidor y el entorno de desarrollo. Requiere conexión Ethernet y alimentación estable. | [Dell Support](https://www.dell.com/support) |
+| Sistema operativo | Propietario y libre | Windows Server / Ubuntu Server | — | Sistema operativo del servidor. Gestiona los servicios de red, usuarios, permisos y la ejecución del resto de componentes. | [Windows Server](https://learn.microsoft.com/es-es/windows-server/) |
+| Interfaz de usuario (Frontend) | HTML, CSS, JavaScript | HTML5, CSS3, ES2023 | 80 / 443 | Parte visible de la aplicación en el navegador. Se sirve a través del servidor web y no necesita instalación en el cliente. | [MDN](https://developer.mozilla.org/es/) |
+| Lógica de negocio (Backend) | PHP | 8.2 | 9000 (PHP-FPM) o integrado en el servidor web | Procesa las peticiones, aplica la lógica de la aplicación y se comunica con la base de datos. Requiere el módulo o intérprete de PHP y la extensión mysqli/PDO. | [PHP](https://www.php.net/manual/es/) |
+| Servidor web | Apache | 2.4 | 80 (HTTP), 443 (HTTPS) | Recibe las peticiones de los clientes y sirve las páginas y la ejecución de PHP. Requiere abrir los puertos 80 y 443 en el firewall. | [Apache](https://httpd.apache.org/docs/2.4/es/) |
+| Base de datos | MySQL | 8.0 | 3306 | Almacena los datos de la aplicación. Requiere usuario con contraseña y acceso restringido por firewall. | [MySQL](https://dev.mysql.com/doc/) |
+| Sistema gestor de base de datos | MySQL Workbench | 8.0 | — (se conecta al 3306 de MySQL) | Herramienta gráfica para diseñar, administrar y consultar la base de datos. | [Workbench](https://dev.mysql.com/doc/workbench/en/) |
+| Servicios de APIs | API de Meta, APIs de Google | Graph API v21.0 / Google APIs (según servicio) | 443 (HTTPS) | Servicios externos consumidos por el backend. Requieren claves de API o tokens OAuth y conexión a Internet. | [Graph API](https://developers.facebook.com/docs/graph-api) · [Google APIs](https://developers.google.com/apis-explorer) |
 
 </details>
 
