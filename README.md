@@ -148,11 +148,10 @@ La arquitectura de SubitGo es **cliente-servidor**: el cliente (navegador) acced
 
 Aquí se incluirá el diagrama de la red.
 
-<img width="756" height="497" alt="image" src="https://github.com/user-attachments/assets/18090bc5-a297-4038-a07d-65cc7efb1bcf" />
-
+<img width="891" height="755" alt="image" src="https://github.com/user-attachments/assets/a2751657-97c7-41af-8575-5c79f80e179b" />
 
 - Para el DHCP y DNS, usamos un UbuntuServer con Pihole.
-- Para el Servidor WEB, usamos un WindowsServer con Apache 2.4; para la página usamos HTML, PHP, JavaScript y CSS.
+- Para el Servidor WEB en DMZ, usamos un WindowsServer con Apache 2.4; para la página usamos HTML, PHP, JavaScript y CSS.
 - Para el backup usamos un UbuntuServer.
 - Para la Base de Datos usamos un WindowsServer, con MySQL y PHPmyadmin.
 </details>
