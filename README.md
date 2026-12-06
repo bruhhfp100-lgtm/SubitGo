@@ -152,7 +152,7 @@ Aquí se incluirá el diagrama de la red.
 
 
 - Para el DHCP y DNS, usamos un UbuntuServer con Pihole.
-- Para el Servidor WEB, usamos un WindowsServer y IIS, para la pagina usamos HTML, Apache, PHP, JavaScript, CSS.
+- Para el Servidor WEB, usamos un WindowsServer con Apache 2.4; para la página usamos HTML, PHP, JavaScript y CSS.
 - Para el backup usamos un UbuntuServer.
 - Para la Base de Datos usamos un WindowsServer, con MySQL y PHPmyadmin.
 </details>
