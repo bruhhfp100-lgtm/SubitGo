@@ -137,7 +137,7 @@ La arquitectura de SubitGo es **cliente-servidor**: el cliente (navegador) acced
 | Servicios de APIs | API de Meta, APIs de Google | Graph API v21.0 / Google APIs (según servicio) | 443 (HTTPS) | Servicios externos consumidos por el backend. Requieren claves de API o tokens OAuth y conexión a Internet. | [Graph API](https://developers.facebook.com/docs/graph-api) · [Google APIs](https://developers.google.com/apis-explorer) |
 | Virtualización | Oracle VirtualBox | 7.x | — | Todas las máquinas del proyecto. La WAN va por adaptador puente y DMZ, LAN y DATOS por redes internas. | [VirtualBox](https://www.virtualbox.org/manual/) |
 | Firewall / router | Ubuntu Server + nftables | 24.04 | — | Une las cuatro redes, hace NAT hacia Internet y filtra el tráfico entre ellas. | [nftables](https://wiki.nftables.org) |
-| DNS y DHCP | Pi-hole | v6 | 53 (DNS), 67 (DHCP), 80 (panel) | Resuelve el dominio interno `proyecto.lan`, bloquea publicidad y reparte IPs en la LAN. | [Pi-hole](https://docs.pi-hole.net) |
+| DNS y DHCP | Pi-hole | v6 | 53 (DNS), 67 (DHCP), 80 (panel) | Resuelve el dominio interno `subitgo.lan`, bloquea publicidad y reparte IPs en la LAN. | [Pi-hole](https://docs.pi-hole.net) |
 | Copias de seguridad | Cobian Reflector | 2.7 | — | Copias programadas hacia el servidor de backup. | [Cobian](https://www.cobiansoft.com) |
 
 </details>
@@ -207,16 +207,16 @@ Aquí se mostrará la distribución física de los dispositivos y elementos de l
 
 Las redes internas salen a Internet con NAT por la WAN. La LAN puede ir a todas partes; DMZ y DATOS solo salen a Internet y al DNS (10.10.20.2, puerto 53).
 
-### Dominios (`proyecto.lan`)
+### Dominios (`subitgo.lan`)
 
 | Nombre | Tipo | Apunta a |
 |--------|------|----------|
-| fw.proyecto.lan | A | 10.10.20.1 |
-| dns.proyecto.lan | A | 10.10.20.2 |
-| web.proyecto.lan | A | 172.16.10.10 |
-| bd.proyecto.lan | A | 10.10.30.10 |
-| backup.proyecto.lan | A | 10.10.30.20 |
-| cliente01.proyecto.lan | A (lo crea el DHCP) | 10.10.20.50 |
+| fw.subitgo.lan | A | 10.10.20.1 |
+| dns.subitgo.lan | A | 10.10.20.2 |
+| web.subitgo.lan | A | 172.16.10.10 |
+| bd.subitgo.lan | A | 10.10.30.10 |
+| backup.subitgo.lan | A | 10.10.30.20 |
+| cliente01.subitgo.lan | A (lo crea el DHCP) | 10.10.20.50 |
 | www / pihole / dhcp / phpmyadmin / mysql | CNAME | web / dns / dns / bd / bd |
 
 </details>
@@ -300,7 +300,14 @@ Aquí se explicarán de forma sencilla los diferentes servicios utilizados y su 
 <details>
 <summary><strong>16. DNS</strong></summary>
 
-**¿Qué es?** El DNS traduce nombres a IPs, por ejemplo `web.proyecto.lan` → `172.16.10.10`. Funciona por el puerto 53. Si no conoce un nombre se lo pregunta a un DNS de Internet (en nuestro caso Cloudflare).
+**¿Qué es?** El DNS traduce nombres a IPs, por ejemplo `web.subitgo.lan` → `172.16.10.10`. Funciona por el puerto 53. Si no conoce un nombre se lo pregunta a un DNS de Internet (en nuestro caso Cloudflare).
+
+Hay varios tipos de servidor DNS:
+
+- **Raíz:** sabe dónde están los dominios de primer nivel (.com, .es...).
+- **TLD:** conoce los dominios de su terminación, por ejemplo todos los .com.
+- **Autoritativo:** tiene los registros reales de un dominio. El nuestro lo es para `subitgo.lan`.
+- **Recursivo:** recibe la pregunta del cliente y va consultando a los demás hasta tener la respuesta. Guarda en caché lo que ya ha resuelto.
 
 **¿Por qué es necesario?** Para acceder a los servidores por nombre y no por IP, y para que los equipos puedan navegar. Si un servidor cambia de IP solo hay que cambiar el registro.
 
@@ -321,7 +328,7 @@ La instalación está en el apartado 23 (Guías de usuario).
 
 **Información oficial:** [docs.pi-hole.net](https://docs.pi-hole.net)
 
-**Extras:** Solo puede haber un servidor DHCP por red. Lo hace el mismo Pi-hole que el DNS, así que cada cliente que coge IP queda registrado con su nombre en `proyecto.lan`.
+**Extras:** Solo puede haber un servidor DHCP por red. Lo hace el mismo Pi-hole que el DNS, así que cada cliente que coge IP queda registrado con su nombre en `subitgo.lan`.
 
 La instalación está en el apartado 23 (Guías de usuario).
 
@@ -375,7 +382,7 @@ Aquí se recogerán las conclusiones finales del proyecto, los objetivos alcanza
 
 **1. IP estática.** Desactivo la red de cloud-init para que no la cambie al reiniciar y creo `/etc/netplan/01-lan.yaml` con la IP, la puerta de enlace y de momento el DNS 1.1.1.1. Luego `sudo netplan apply`.
 
-![Netplan](https://github.com/user-attachments/assets/55e2e7d7-35d3-461f-8733-b109f108c9f1)
+![Netplan](https://github.com/user-attachments/assets/8f03e4e4-06ba-45a8-8fbe-3e519a1f6282)
 
 **2. Liberar el puerto 53.** Ubuntu tiene systemd-resolved escuchando en el 53. Pongo `DNSStubListener=no` en `/etc/systemd/resolved.conf` y reinicio el servicio.
 
@@ -396,20 +403,20 @@ Después cambio la contraseña del panel con `sudo pihole setpassword` y comprue
 ![Panel](https://github.com/user-attachments/assets/0e90089f-4d0d-4771-90cb-82c5778ff0f3)
 ![Permit all origins](https://github.com/user-attachments/assets/94e409a6-36d8-44f4-bec5-311fe69635f0)
 
-**5. Dominio y registros.** Pongo el dominio `proyecto.lan` y añado los registros A y CNAME de la tabla del mapa lógico. Lo hago por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
+**5. Dominio y registros.** Pongo el dominio `subitgo.lan` y añado los registros A y CNAME de la tabla del mapa lógico. Lo hago por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
 
-![Registros por consola](https://github.com/user-attachments/assets/7cac6cd7-2d00-448b-9531-fdb47971e5a7)
-![Registros en el panel](https://github.com/user-attachments/assets/1b351d67-21dc-4552-9ba8-484baa938e02)
+![Registros por consola](https://github.com/user-attachments/assets/c05e0d7d-b861-4b7f-aa49-f2c89a87aa5e)
+![Registros en el panel](https://github.com/user-attachments/assets/e289b770-ff59-4d6d-8cd3-9669af459b2c)
 
 Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netplan).
 
-![DNS local](https://github.com/user-attachments/assets/cee56864-27dc-4e78-9b0a-56b7f970e251)
+![DNS local](https://github.com/user-attachments/assets/ec724be5-330d-4e8e-a3a5-4734a9c64283)
 
 **6. Prueba con el cliente.** Desde CLIENTE01 (DNS 10.10.20.2) resuelven los nombres internos, el alias `www`, la inversa de `bd` y los dominios de Internet. `doubleclick.net` devuelve 0.0.0.0 porque está bloqueado, y en el Query Log se ven las consultas del cliente.
 
-![nslookup](https://github.com/user-attachments/assets/76fd83ef-e858-458e-bfce-2d1122bc2d9b)
-![Bloqueo](https://github.com/user-attachments/assets/336a8811-0c6e-4d7a-bf03-2cbb37f54ac9)
-![Query Log](https://github.com/user-attachments/assets/6d562ec0-a820-4759-ab2d-1ba345a0c539)
+![nslookup](https://github.com/user-attachments/assets/f340fe62-9c4d-4e44-9466-45f8005b93b1)
+![Bloqueo](https://github.com/user-attachments/assets/cefc7fe5-72d1-4a00-86f5-a268517aeaeb)
+![Query Log](https://github.com/user-attachments/assets/fef3dd08-39d2-45f9-afbb-5ebdfcc2aa9b)
 
 **Incidencias**
 
@@ -417,9 +424,10 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 |----------|----------|
 | El puerto 53 estaba ocupado por systemd-resolved. | `DNSStubListener=no` y reiniciar systemd-resolved. |
 | `sudo: unable to resolve host srv-dns` | El nombre del servidor no estaba en `/etc/hosts`. Lo añadí con `127.0.1.1 srv-dns`. |
-| La inversa de 10.10.20.2 devuelve `pi.hole` y no `dns.proyecto.lan`. | Es el nombre que Pi-hole se pone a sí mismo; las demás inversas salen bien. |
+| `pihole status` avisaba de que no podía leer `pihole.toml` (Permission denied). | Hay que ejecutarlo con sudo. |
+| La inversa de 10.10.20.2 devuelve `pi.hole` y no `dns.subitgo.lan`. | Es el nombre que Pi-hole se pone a sí mismo; las demás inversas salen bien. |
 
-![Incidencia hosts](https://github.com/user-attachments/assets/7a60675a-1f49-43d1-a019-433e36a7ffba)
+![Incidencia hosts](https://github.com/user-attachments/assets/9a683810-56fe-4932-a031-b1b6f6766650)
 
 ### DHCP (Pi-hole en Ubuntu Server)
 
@@ -437,13 +445,13 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 
 ![Reserva](https://github.com/user-attachments/assets/fdeddc1f-20be-405a-95fe-0079359ccfe7)
 
-**4. Prueba con el cliente.** Cambio el netplan del cliente a `dhcp4: true` y aplico. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `proyecto.lan`.
+**4. Prueba con el cliente.** Cambio el netplan del cliente a `dhcp4: true` y aplico. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `subitgo.lan`.
 
-![Cliente por DHCP](https://github.com/user-attachments/assets/3da73d5b-7ea7-44c0-8765-ccddae3a93ab)
+![Cliente por DHCP](https://github.com/user-attachments/assets/98ceae6a-e317-4751-a8ef-d32dcffc9ca3)
 
-Con `nmcli` se ven los datos de la concesión: servidor 10.10.20.2, 86400 s (24 h), router y DNS. El nombre `cliente01.proyecto.lan` ya resuelve y hay salida a Internet.
+Con `nmcli` se ven los datos de la concesión: servidor 10.10.20.2, 86400 s (24 h), router y DNS. El nombre `cliente01.subitgo.lan` ya resuelve y hay salida a Internet.
 
-![Concesión](https://github.com/user-attachments/assets/0a6447c0-45b4-44a9-ba16-9583562b3a82)
+![Concesión](https://github.com/user-attachments/assets/53b6d277-5d0c-4be7-9b0d-58e7c23837f7)
 
 En el panel aparece la concesión activa y en el log del servidor los cuatro mensajes DORA.
 
