@@ -378,45 +378,45 @@ Aquí se recogerán las conclusiones finales del proyecto, los objetivos alcanza
 
 **Detalles de la MV:** SRV-DNS, Ubuntu Server 24.04, 1 CPU, 2 GB de RAM, 20 GB de disco, red interna `intnet-lan`, IP 10.10.20.2/24.
 
-![Datos de la MV](https://github.com/user-attachments/assets/0a275d54-a09e-4471-a4ee-45e779d27bc9)
+![Datos de la MV](https://github.com/user-attachments/assets/885486d9-541a-4edc-8dfd-684c9b60a7ef)
 
 **1. IP estática.** Desactivo la red de cloud-init para que no la cambie al reiniciar y creo `/etc/netplan/01-lan.yaml` con la IP, la puerta de enlace y de momento el DNS 1.1.1.1. Luego `sudo netplan apply`.
 
-![Netplan](https://github.com/user-attachments/assets/8f03e4e4-06ba-45a8-8fbe-3e519a1f6282)
+![Netplan](https://github.com/user-attachments/assets/89c112cb-1d67-4584-800c-4254ef76dd33)
 
 **2. Liberar el puerto 53.** Ubuntu tiene systemd-resolved escuchando en el 53. Pongo `DNSStubListener=no` en `/etc/systemd/resolved.conf` y reinicio el servicio.
 
-![Puerto 53](https://github.com/user-attachments/assets/d85a2193-c582-458a-901c-748b61891b8e)
+![Puerto 53](https://github.com/user-attachments/assets/b14ff3f8-eff6-40e0-bd69-e20dc15db9ea)
 
 **3. Instalar Pi-hole** con `curl -sSL https://install.pi-hole.net | sudo bash`. Confirmo que la IP es estática, elijo Cloudflare como DNS upstream y dejo la lista de bloqueo y el registro de consultas activados.
 
-![IP estática](https://github.com/user-attachments/assets/a09a18a5-c3ef-4c2e-84c0-e9379d9e879e)
-![Upstream](https://github.com/user-attachments/assets/38841c6d-838f-45e2-88e9-889d00168cb5)
-![Fin de la instalación](https://github.com/user-attachments/assets/99e5c48b-ecc8-4e06-9bf4-ec8bd8cd07ba)
+![IP estática](https://github.com/user-attachments/assets/01c624bb-e96b-45e2-89aa-62e06eb57723)
+![Upstream](https://github.com/user-attachments/assets/37b6837d-707b-4e39-81e0-7278b218794f)
+![Fin de la instalación](https://github.com/user-attachments/assets/47f1a60d-19d0-4e27-a41f-a54186220aa7)
 
 Después cambio la contraseña del panel con `sudo pihole setpassword` y compruebo que FTL escucha en los puertos 53, 80 y 443.
 
-![Estado de Pi-hole](https://github.com/user-attachments/assets/a91a6670-0195-4ef2-a2ae-941409c5b7fd)
+![Estado de Pi-hole](https://github.com/user-attachments/assets/76b93ee4-b59c-49c4-8fca-0b661cd84f71)
 
 **4. Configuración desde el panel** (`http://10.10.20.2/admin`, desde el cliente). En Settings → DNS, en modo Expert, marco **Permit all origins**, porque si no Pi-hole no contesta a la DMZ ni a DATOS.
 
-![Panel](https://github.com/user-attachments/assets/0e90089f-4d0d-4771-90cb-82c5778ff0f3)
-![Permit all origins](https://github.com/user-attachments/assets/94e409a6-36d8-44f4-bec5-311fe69635f0)
+![Panel](https://github.com/user-attachments/assets/0fde32b1-2e60-4ddf-b418-8345e51a5a8d)
+![Permit all origins](https://github.com/user-attachments/assets/f5d30694-6e61-49f8-a703-4d38c970a08b)
 
 **5. Dominio y registros.** Pongo el dominio `subitgo.lan` y añado los registros A y CNAME de la tabla del mapa lógico. Lo hago por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
 
-![Registros por consola](https://github.com/user-attachments/assets/c05e0d7d-b861-4b7f-aa49-f2c89a87aa5e)
-![Registros en el panel](https://github.com/user-attachments/assets/e289b770-ff59-4d6d-8cd3-9669af459b2c)
+![Registros por consola](https://github.com/user-attachments/assets/e19530a5-3f40-4052-a9e9-bcfe4c5c2d47)
+![Registros en el panel](https://github.com/user-attachments/assets/400b6c87-e7fa-4c88-9f34-591a523de2ae)
 
 Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netplan).
 
-![DNS local](https://github.com/user-attachments/assets/ec724be5-330d-4e8e-a3a5-4734a9c64283)
+![DNS local](https://github.com/user-attachments/assets/c93beea3-7403-4678-89bd-cf3b10a7941a)
 
 **6. Prueba con el cliente.** Desde CLIENTE01 (DNS 10.10.20.2) resuelven los nombres internos, el alias `www`, la inversa de `bd` y los dominios de Internet. `doubleclick.net` devuelve 0.0.0.0 porque está bloqueado, y en el Query Log se ven las consultas del cliente.
 
-![nslookup](https://github.com/user-attachments/assets/f340fe62-9c4d-4e44-9466-45f8005b93b1)
-![Bloqueo](https://github.com/user-attachments/assets/cefc7fe5-72d1-4a00-86f5-a268517aeaeb)
-![Query Log](https://github.com/user-attachments/assets/fef3dd08-39d2-45f9-afbb-5ebdfcc2aa9b)
+![nslookup](https://github.com/user-attachments/assets/cd942379-f661-4bff-ab8c-b4cf2160645f)
+![Bloqueo](https://github.com/user-attachments/assets/a3f87821-5423-4de5-bd10-a76229acb8d8)
+![Query Log](https://github.com/user-attachments/assets/263c84a6-ce37-4a7c-837a-ad34642d4098)
 
 **Incidencias**
 
@@ -427,7 +427,7 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 | `pihole status` avisaba de que no podía leer `pihole.toml` (Permission denied). | Hay que ejecutarlo con sudo. |
 | La inversa de 10.10.20.2 devuelve `pi.hole` y no `dns.subitgo.lan`. | Es el nombre que Pi-hole se pone a sí mismo; las demás inversas salen bien. |
 
-![Incidencia hosts](https://github.com/user-attachments/assets/9a683810-56fe-4932-a031-b1b6f6766650)
+![Incidencia hosts](https://github.com/user-attachments/assets/9ddc6c5f-3e26-4123-8ff9-18f0694bfeb2)
 
 ### DHCP (Pi-hole en Ubuntu Server)
 
@@ -435,28 +435,28 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 
 **1. Comprobar que no hay otro DHCP.** El firewall no tiene ningún servidor DHCP, así que Pi-hole es el único de la LAN.
 
-![Firewall sin DHCP](https://github.com/user-attachments/assets/88583bff-5136-4e64-8106-1839c32f383e)
+![Firewall sin DHCP](https://github.com/user-attachments/assets/c9ae3beb-21be-42f6-9a78-c128a201efdb)
 
 **2. Activar el DHCP** en Settings → DHCP con el rango, el router, la máscara y la concesión.
 
-![DHCP en Pi-hole](https://github.com/user-attachments/assets/19255024-ebd8-48c9-9a9a-d8563d843fa3)
+![DHCP en Pi-hole](https://github.com/user-attachments/assets/831fc163-3b77-454d-8533-f26ab4eda63f)
 
 **3. Reserva.** En Static DHCP leases añado la MAC del cliente con su IP y nombre: `08:00:27:af:59:62,10.10.20.50,cliente01`.
 
-![Reserva](https://github.com/user-attachments/assets/fdeddc1f-20be-405a-95fe-0079359ccfe7)
+![Reserva](https://github.com/user-attachments/assets/24dfcca2-e6df-4937-9a7a-e1e7f387edb0)
 
 **4. Prueba con el cliente.** Cambio el netplan del cliente a `dhcp4: true` y aplico. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `subitgo.lan`.
 
-![Cliente por DHCP](https://github.com/user-attachments/assets/98ceae6a-e317-4751-a8ef-d32dcffc9ca3)
+![Cliente por DHCP](https://github.com/user-attachments/assets/4a13700f-0ee3-44f8-bd9c-b183cfc631c2)
 
 Con `nmcli` se ven los datos de la concesión: servidor 10.10.20.2, 86400 s (24 h), router y DNS. El nombre `cliente01.subitgo.lan` ya resuelve y hay salida a Internet.
 
-![Concesión](https://github.com/user-attachments/assets/53b6d277-5d0c-4be7-9b0d-58e7c23837f7)
+![Concesión](https://github.com/user-attachments/assets/4c2e30dd-e637-4011-94b6-c936bdf3a498)
 
 En el panel aparece la concesión activa y en el log del servidor los cuatro mensajes DORA.
 
-![Concesiones activas](https://github.com/user-attachments/assets/fb3832d2-1924-4bfb-8b7e-2d3c4943af5f)
-![Log DORA](https://github.com/user-attachments/assets/56b0fc72-a06d-4ef1-9389-e76d49fdc53a)
+![Concesiones activas](https://github.com/user-attachments/assets/490edf9e-cce2-4af6-9455-b94479c7ed72)
+![Log DORA](https://github.com/user-attachments/assets/32a3d765-fff8-4fce-bc86-5f64bfbe5aba)
 
 **Incidencias**
 
