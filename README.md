@@ -135,23 +135,39 @@ La arquitectura de SubitGo es **cliente-servidor**: el cliente (navegador) acced
 | Base de datos | MySQL | 8.0 | 3306 | Almacena los datos de la aplicación. Requiere usuario con contraseña y acceso restringido por firewall. | [MySQL](https://dev.mysql.com/doc/) |
 | Sistema gestor de base de datos | MySQL Workbench | 8.0 | — (se conecta al 3306 de MySQL) | Herramienta gráfica para diseñar, administrar y consultar la base de datos. | [Workbench](https://dev.mysql.com/doc/workbench/en/) |
 | Servicios de APIs | API de Meta, APIs de Google | Graph API v21.0 / Google APIs (según servicio) | 443 (HTTPS) | Servicios externos consumidos por el backend. Requieren claves de API o tokens OAuth y conexión a Internet. | [Graph API](https://developers.facebook.com/docs/graph-api) · [Google APIs](https://developers.google.com/apis-explorer) |
+| Virtualización | Oracle VirtualBox | 7.x | — | Todas las máquinas del proyecto. La WAN va por adaptador puente y DMZ, LAN y DATOS por redes internas. | [VirtualBox](https://www.virtualbox.org/manual/) |
+| Firewall / router | Ubuntu Server + nftables | 24.04 | — | Une las cuatro redes, hace NAT hacia Internet y filtra el tráfico entre ellas. | [nftables](https://wiki.nftables.org) |
+| DNS y DHCP | Pi-hole | v6 | 53 (DNS), 67 (DHCP), 80 (panel) | Resuelve el dominio interno `proyecto.lan`, bloquea publicidad y reparte IPs en la LAN. | [Pi-hole](https://docs.pi-hole.net) |
+| Copias de seguridad | Cobian Reflector | 2.7 | — | Copias programadas hacia el servidor de backup. | [Cobian](https://www.cobiansoft.com) |
 
 </details>
 
 <details>
 <summary><strong>6. Red</strong></summary>
 
+La infraestructura tiene tres redes internas más la WAN. Todas pasan por el firewall, que es la puerta de enlace de cada una.
+
+| Red | Dirección | Puerta de enlace | Qué hay |
+|-----|-----------|------------------|---------|
+| WAN | 192.168.1.0/24 (adaptador puente) | 192.168.1.1 | Salida a Internet |
+| DMZ | 172.16.10.0/24 | 172.16.10.1 | Servidor web |
+| LAN | 10.10.20.0/24 | 10.10.20.1 | Pi-hole (DNS y DHCP) y clientes |
+| DATOS | 10.10.30.0/24 | 10.10.30.1 | Base de datos y backup |
+
 </details>
 
 <details>
 <summary><strong>7. Diagrama de la red</strong></summary>
 
-<img width="891" height="755" alt="image" src="https://github.com/user-attachments/assets/a2751657-97c7-41af-8575-5c79f80e179b" />
+![Diagrama de red](https://github.com/user-attachments/assets/fdc676aa-d046-46e4-9ac7-11c31b120dfe)
 
-- Para el DHCP y DNS, usamos un UbuntuServer con Pihole.
-- Para el Servidor WEB en DMZ, usamos un WindowsServer con Apache 2.4; para la página usamos HTML, PHP, JavaScript y CSS.
-- Para el backup usamos un UbuntuServer.
-- Para la Base de Datos usamos un WindowsServer, con MySQL y PHPmyadmin.
+- DNS y DHCP: Ubuntu Server con Pi-hole (10.10.20.2).
+- Web en la DMZ: Windows Server con Apache 2.4, HTML, PHP, JavaScript y CSS.
+- Base de datos: Windows Server con MySQL y phpMyAdmin.
+- Backup: Ubuntu Server.
+
+El proyecto de Axoview está en [`diagrama-red-axoview.zip`](https://github.com/user-attachments/files/36407472/diagrama-red-axoview.zip).
+
 </details>
 
 <details>
@@ -168,11 +184,40 @@ Aquí se mostrará la distribución física de los dispositivos y elementos de l
 <details>
 <summary><strong>9. Mapa lógico</strong></summary>
 
-Aquí se mostrará la estructura lógica de la red, incluyendo subredes, VLAN, direcciones IP, etc.
+### Direccionamiento
 
-<!-- Ejemplo:
-![Mapa lógico](./img/mapa-logico.png)
--->
+| Equipo | Red | IP | Puerta de enlace | DNS |
+|--------|-----|----|------------------|-----|
+| FW (Ubuntu + nftables) | WAN / DMZ / LAN / DATOS | DHCP / 172.16.10.1 / 10.10.20.1 / 10.10.30.1 | 192.168.1.1 | — |
+| SRV-DNS (Pi-hole) | LAN | 10.10.20.2 | 10.10.20.1 | 127.0.0.1 |
+| SRV-WEB | DMZ | 172.16.10.10 | 172.16.10.1 | 10.10.20.2 |
+| SRV-BD | DATOS | 10.10.30.10 | 10.10.30.1 | 10.10.20.2 |
+| SRV-BACKUP | DATOS | 10.10.30.20 | 10.10.30.1 | 10.10.20.2 |
+| CLIENTE01 | LAN | 10.10.20.50 (reserva DHCP) | 10.10.20.1 | 10.10.20.2 |
+| Resto de clientes | LAN | 10.10.20.100 - 200 (DHCP) | 10.10.20.1 | 10.10.20.2 |
+
+### Tabla de enrutamiento del firewall
+
+| Destino | Siguiente salto | Interfaz |
+|---------|-----------------|----------|
+| 0.0.0.0/0 | 192.168.1.1 | enp0s3 (WAN) |
+| 172.16.10.0/24 | conectada | enp0s8 (DMZ) |
+| 10.10.20.0/24 | conectada | enp0s9 (LAN) |
+| 10.10.30.0/24 | conectada | enp0s10 (DATOS) |
+
+Las redes internas salen a Internet con NAT por la WAN. La LAN puede ir a todas partes; DMZ y DATOS solo salen a Internet y al DNS (10.10.20.2, puerto 53).
+
+### Dominios (`proyecto.lan`)
+
+| Nombre | Tipo | Apunta a |
+|--------|------|----------|
+| fw.proyecto.lan | A | 10.10.20.1 |
+| dns.proyecto.lan | A | 10.10.20.2 |
+| web.proyecto.lan | A | 172.16.10.10 |
+| bd.proyecto.lan | A | 10.10.30.10 |
+| backup.proyecto.lan | A | 10.10.30.20 |
+| cliente01.proyecto.lan | A (lo crea el DHCP) | 10.10.20.50 |
+| www / pihole / dhcp / phpmyadmin / mysql | CNAME | web / dns / dns / bd / bd |
 
 </details>
 
@@ -255,14 +300,30 @@ Aquí se explicarán de forma sencilla los diferentes servicios utilizados y su 
 <details>
 <summary><strong>16. DNS</strong></summary>
 
-Aquí se explicará la configuración y funcionamiento del servicio DNS.
+**¿Qué es?** El DNS traduce nombres a IPs, por ejemplo `web.proyecto.lan` → `172.16.10.10`. Funciona por el puerto 53. Si no conoce un nombre se lo pregunta a un DNS de Internet (en nuestro caso Cloudflare).
+
+**¿Por qué es necesario?** Para acceder a los servidores por nombre y no por IP, y para que los equipos puedan navegar. Si un servidor cambia de IP solo hay que cambiar el registro.
+
+**Información oficial:** [docs.pi-hole.net](https://docs.pi-hole.net)
+
+**Extras:** Pi-hole además bloquea dominios de publicidad para toda la red y guarda un registro de las consultas. Otras opciones serían BIND9 o el DNS de Windows Server.
+
+La instalación está en el apartado 23 (Guías de usuario).
 
 </details>
 
 <details>
 <summary><strong>17. DHCP</strong></summary>
 
-Aquí se explicará la configuración y funcionamiento del servicio DHCP.
+**¿Qué es?** El DHCP da automáticamente a cada equipo su IP, máscara, puerta de enlace y DNS. Funciona por UDP 67/68 en cuatro pasos: Discover, Offer, Request y Ack (DORA).
+
+**¿Por qué es necesario?** Así no hay que configurar cada cliente a mano ni hay IPs repetidas. Con las reservas un equipo recibe siempre la misma IP.
+
+**Información oficial:** [docs.pi-hole.net](https://docs.pi-hole.net)
+
+**Extras:** Solo puede haber un servidor DHCP por red. Lo hace el mismo Pi-hole que el DNS, así que cada cliente que coge IP queda registrado con su nombre en `proyecto.lan`.
+
+La instalación está en el apartado 23 (Guías de usuario).
 
 </details>
 
@@ -297,13 +358,103 @@ Aquí se recogerán las conclusiones finales del proyecto, los objetivos alcanza
 <details>
 <summary><strong>22. Bibliografía</strong></summary>
 
-Aquí se incluirán las fuentes, documentación y recursos utilizados durante el desarrollo del proyecto.
+- Pi-hole. Documentación oficial. https://docs.pi-hole.net
+- Ubuntu. Configuring networks (Netplan). https://ubuntu.com/server/docs/configuring-networks
+- nftables wiki. https://wiki.nftables.org
 
 </details>
 
 <details>
 <summary><strong>23. Guías de usuario</strong></summary>
 
-Aquí se incluirán las instrucciones necesarias para que un usuario pueda utilizar y configurar el proyecto.
+### DNS (Pi-hole en Ubuntu Server)
+
+**Detalles de la MV:** SRV-DNS, Ubuntu Server 24.04, 1 CPU, 2 GB de RAM, 20 GB de disco, red interna `intnet-lan`, IP 10.10.20.2/24.
+
+![Datos de la MV](https://github.com/user-attachments/assets/0a275d54-a09e-4471-a4ee-45e779d27bc9)
+
+**1. IP estática.** Desactivo la red de cloud-init para que no la cambie al reiniciar y creo `/etc/netplan/01-lan.yaml` con la IP, la puerta de enlace y de momento el DNS 1.1.1.1. Luego `sudo netplan apply`.
+
+![Netplan](https://github.com/user-attachments/assets/55e2e7d7-35d3-461f-8733-b109f108c9f1)
+
+**2. Liberar el puerto 53.** Ubuntu tiene systemd-resolved escuchando en el 53. Pongo `DNSStubListener=no` en `/etc/systemd/resolved.conf` y reinicio el servicio.
+
+![Puerto 53](https://github.com/user-attachments/assets/d85a2193-c582-458a-901c-748b61891b8e)
+
+**3. Instalar Pi-hole** con `curl -sSL https://install.pi-hole.net | sudo bash`. Confirmo que la IP es estática, elijo Cloudflare como DNS upstream y dejo la lista de bloqueo y el registro de consultas activados.
+
+![IP estática](https://github.com/user-attachments/assets/a09a18a5-c3ef-4c2e-84c0-e9379d9e879e)
+![Upstream](https://github.com/user-attachments/assets/38841c6d-838f-45e2-88e9-889d00168cb5)
+![Fin de la instalación](https://github.com/user-attachments/assets/99e5c48b-ecc8-4e06-9bf4-ec8bd8cd07ba)
+
+Después cambio la contraseña del panel con `sudo pihole setpassword` y compruebo que FTL escucha en los puertos 53, 80 y 443.
+
+![Estado de Pi-hole](https://github.com/user-attachments/assets/a91a6670-0195-4ef2-a2ae-941409c5b7fd)
+
+**4. Configuración desde el panel** (`http://10.10.20.2/admin`, desde el cliente). En Settings → DNS, en modo Expert, marco **Permit all origins**, porque si no Pi-hole no contesta a la DMZ ni a DATOS.
+
+![Panel](https://github.com/user-attachments/assets/0e90089f-4d0d-4771-90cb-82c5778ff0f3)
+![Permit all origins](https://github.com/user-attachments/assets/94e409a6-36d8-44f4-bec5-311fe69635f0)
+
+**5. Dominio y registros.** Pongo el dominio `proyecto.lan` y añado los registros A y CNAME de la tabla del mapa lógico. Lo hago por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
+
+![Registros por consola](https://github.com/user-attachments/assets/7cac6cd7-2d00-448b-9531-fdb47971e5a7)
+![Registros en el panel](https://github.com/user-attachments/assets/1b351d67-21dc-4552-9ba8-484baa938e02)
+
+Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netplan).
+
+![DNS local](https://github.com/user-attachments/assets/cee56864-27dc-4e78-9b0a-56b7f970e251)
+
+**6. Prueba con el cliente.** Desde CLIENTE01 (DNS 10.10.20.2) resuelven los nombres internos, el alias `www`, la inversa de `bd` y los dominios de Internet. `doubleclick.net` devuelve 0.0.0.0 porque está bloqueado, y en el Query Log se ven las consultas del cliente.
+
+![nslookup](https://github.com/user-attachments/assets/76fd83ef-e858-458e-bfce-2d1122bc2d9b)
+![Bloqueo](https://github.com/user-attachments/assets/336a8811-0c6e-4d7a-bf03-2cbb37f54ac9)
+![Query Log](https://github.com/user-attachments/assets/6d562ec0-a820-4759-ab2d-1ba345a0c539)
+
+**Incidencias**
+
+| Problema | Solución |
+|----------|----------|
+| El puerto 53 estaba ocupado por systemd-resolved. | `DNSStubListener=no` y reiniciar systemd-resolved. |
+| `sudo: unable to resolve host srv-dns` | El nombre del servidor no estaba en `/etc/hosts`. Lo añadí con `127.0.1.1 srv-dns`. |
+| La inversa de 10.10.20.2 devuelve `pi.hole` y no `dns.proyecto.lan`. | Es el nombre que Pi-hole se pone a sí mismo; las demás inversas salen bien. |
+
+![Incidencia hosts](https://github.com/user-attachments/assets/7a60675a-1f49-43d1-a019-433e36a7ffba)
+
+### DHCP (Pi-hole en Ubuntu Server)
+
+**Detalles de la MV:** la misma SRV-DNS. Rango 10.10.20.100 - 200, puerta de enlace 10.10.20.1, DNS 10.10.20.2, concesión de 24 h y reserva de CLIENTE01 en la 10.10.20.50. El cliente es un Ubuntu Desktop 24.04 en `intnet-lan`.
+
+**1. Comprobar que no hay otro DHCP.** El firewall no tiene ningún servidor DHCP, así que Pi-hole es el único de la LAN.
+
+![Firewall sin DHCP](https://github.com/user-attachments/assets/88583bff-5136-4e64-8106-1839c32f383e)
+
+**2. Activar el DHCP** en Settings → DHCP con el rango, el router, la máscara y la concesión.
+
+![DHCP en Pi-hole](https://github.com/user-attachments/assets/19255024-ebd8-48c9-9a9a-d8563d843fa3)
+
+**3. Reserva.** En Static DHCP leases añado la MAC del cliente con su IP y nombre: `08:00:27:af:59:62,10.10.20.50,cliente01`.
+
+![Reserva](https://github.com/user-attachments/assets/fdeddc1f-20be-405a-95fe-0079359ccfe7)
+
+**4. Prueba con el cliente.** Cambio el netplan del cliente a `dhcp4: true` y aplico. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `proyecto.lan`.
+
+![Cliente por DHCP](https://github.com/user-attachments/assets/3da73d5b-7ea7-44c0-8765-ccddae3a93ab)
+
+Con `nmcli` se ven los datos de la concesión: servidor 10.10.20.2, 86400 s (24 h), router y DNS. El nombre `cliente01.proyecto.lan` ya resuelve y hay salida a Internet.
+
+![Concesión](https://github.com/user-attachments/assets/0a6447c0-45b4-44a9-ba16-9583562b3a82)
+
+En el panel aparece la concesión activa y en el log del servidor los cuatro mensajes DORA.
+
+![Concesiones activas](https://github.com/user-attachments/assets/fb3832d2-1924-4bfb-8b7e-2d3c4943af5f)
+![Log DORA](https://github.com/user-attachments/assets/56b0fc72-a06d-4ef1-9389-e76d49fdc53a)
+
+**Incidencias**
+
+| Problema | Solución |
+|----------|----------|
+| `netplan apply` en el cliente daba `Error in network definition: expected mapping (check indentation)`. | El YAML se había guardado en una sola línea. Lo volví a escribir con su sangría. |
+| Antes del DHCP el cliente necesitaba red para entrar al panel. | Le puse primero IP fija (10.10.20.50) y después lo pasé a DHCP con la reserva. |
 
 </details>
