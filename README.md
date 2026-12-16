@@ -380,30 +380,30 @@ Aquí se recogerán las conclusiones finales del proyecto, los objetivos alcanza
 
 ![Datos de la MV](https://github.com/user-attachments/assets/885486d9-541a-4edc-8dfd-684c9b60a7ef)
 
-**1. IP estática.** Desactivo la red de cloud-init para que no la cambie al reiniciar y creo `/etc/netplan/01-lan.yaml` con la IP, la puerta de enlace y de momento el DNS 1.1.1.1. Luego `sudo netplan apply`.
+**1. IP estática.** Desactivamos la red de cloud-init para que no la cambie al reiniciar y creamos `/etc/netplan/01-lan.yaml` con la IP, la puerta de enlace y de momento el DNS 1.1.1.1. Luego `sudo netplan apply`.
 
 ![Netplan](https://github.com/user-attachments/assets/89c112cb-1d67-4584-800c-4254ef76dd33)
 
-**2. Liberar el puerto 53.** Ubuntu tiene systemd-resolved escuchando en el 53. Pongo `DNSStubListener=no` en `/etc/systemd/resolved.conf` y reinicio el servicio.
+**2. Liberar el puerto 53.** Ubuntu tiene systemd-resolved escuchando en el 53. Ponemos `DNSStubListener=no` en `/etc/systemd/resolved.conf` y reiniciamos el servicio.
 
 ![Puerto 53](https://github.com/user-attachments/assets/b14ff3f8-eff6-40e0-bd69-e20dc15db9ea)
 
-**3. Instalar Pi-hole** con `curl -sSL https://install.pi-hole.net | sudo bash`. Confirmo que la IP es estática, elijo Cloudflare como DNS upstream y dejo la lista de bloqueo y el registro de consultas activados.
+**3. Instalar Pi-hole** con `curl -sSL https://install.pi-hole.net | sudo bash`. Confirmamos que la IP es estática, elegimos Cloudflare como DNS upstream y dejamos la lista de bloqueo y el registro de consultas activados.
 
 ![IP estática](https://github.com/user-attachments/assets/01c624bb-e96b-45e2-89aa-62e06eb57723)
 ![Upstream](https://github.com/user-attachments/assets/37b6837d-707b-4e39-81e0-7278b218794f)
 ![Fin de la instalación](https://github.com/user-attachments/assets/47f1a60d-19d0-4e27-a41f-a54186220aa7)
 
-Después cambio la contraseña del panel con `sudo pihole setpassword` y compruebo que FTL escucha en los puertos 53, 80 y 443.
+Después cambiamos la contraseña del panel con `sudo pihole setpassword` y comprobamos que FTL escucha en los puertos 53, 80 y 443.
 
 ![Estado de Pi-hole](https://github.com/user-attachments/assets/76b93ee4-b59c-49c4-8fca-0b661cd84f71)
 
-**4. Configuración desde el panel** (`http://10.10.20.2/admin`, desde el cliente). En Settings → DNS, en modo Expert, marco **Permit all origins**, porque si no Pi-hole no contesta a la DMZ ni a DATOS.
+**4. Configuración desde el panel** (`http://10.10.20.2/admin`, desde el cliente). En Settings → DNS, en modo Expert, marcamos **Permit all origins**, porque si no Pi-hole no contesta a la DMZ ni a DATOS.
 
 ![Panel](https://github.com/user-attachments/assets/0fde32b1-2e60-4ddf-b418-8345e51a5a8d)
 ![Permit all origins](https://github.com/user-attachments/assets/f5d30694-6e61-49f8-a703-4d38c970a08b)
 
-**5. Dominio y registros.** Pongo el dominio `subitgo.lan` y añado los registros A y CNAME de la tabla del mapa lógico. Lo hago por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
+**5. Dominio y registros.** Ponemos el dominio `subitgo.lan` y añadimos los registros A y CNAME de la tabla del mapa lógico. Lo hacemos por consola con `pihole-FTL --config` y se ven también en Local DNS Records.
 
 ![Registros por consola](https://github.com/user-attachments/assets/e19530a5-3f40-4052-a9e9-bcfe4c5c2d47)
 ![Registros en el panel](https://github.com/user-attachments/assets/400b6c87-e7fa-4c88-9f34-591a523de2ae)
@@ -423,7 +423,7 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 | Problema | Solución |
 |----------|----------|
 | El puerto 53 estaba ocupado por systemd-resolved. | `DNSStubListener=no` y reiniciar systemd-resolved. |
-| `sudo: unable to resolve host srv-dns` | El nombre del servidor no estaba en `/etc/hosts`. Lo añadí con `127.0.1.1 srv-dns`. |
+| `sudo: unable to resolve host srv-dns` | El nombre del servidor no estaba en `/etc/hosts`. Lo añadimos con `127.0.1.1 srv-dns`. |
 | `pihole status` avisaba de que no podía leer `pihole.toml` (Permission denied). | Hay que ejecutarlo con sudo. |
 | La inversa de 10.10.20.2 devuelve `pi.hole` y no `dns.subitgo.lan`. | Es el nombre que Pi-hole se pone a sí mismo; las demás inversas salen bien. |
 
@@ -441,11 +441,11 @@ Por último el servidor pasa a usarse a sí mismo como DNS (127.0.0.1 en el netp
 
 ![DHCP en Pi-hole](https://github.com/user-attachments/assets/831fc163-3b77-454d-8533-f26ab4eda63f)
 
-**3. Reserva.** En Static DHCP leases añado la MAC del cliente con su IP y nombre: `08:00:27:af:59:62,10.10.20.50,cliente01`.
+**3. Reserva.** En Static DHCP leases añadimos la MAC del cliente con su IP y nombre: `08:00:27:af:59:62,10.10.20.50,cliente01`.
 
 ![Reserva](https://github.com/user-attachments/assets/24dfcca2-e6df-4937-9a7a-e1e7f387edb0)
 
-**4. Prueba con el cliente.** Cambio el netplan del cliente a `dhcp4: true` y aplico. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `subitgo.lan`.
+**4. Prueba con el cliente.** Cambiamos el netplan del cliente a `dhcp4: true` y aplicamos. Coge la 10.10.20.50 con ruta `proto dhcp`, DNS 10.10.20.2 y dominio `subitgo.lan`.
 
 ![Cliente por DHCP](https://github.com/user-attachments/assets/4a13700f-0ee3-44f8-bd9c-b183cfc631c2)
 
@@ -462,7 +462,7 @@ En el panel aparece la concesión activa y en el log del servidor los cuatro men
 
 | Problema | Solución |
 |----------|----------|
-| `netplan apply` en el cliente daba `Error in network definition: expected mapping (check indentation)`. | El YAML se había guardado en una sola línea. Lo volví a escribir con su sangría. |
-| Antes del DHCP el cliente necesitaba red para entrar al panel. | Le puse primero IP fija (10.10.20.50) y después lo pasé a DHCP con la reserva. |
+| `netplan apply` en el cliente daba `Error in network definition: expected mapping (check indentation)`. | El YAML se había guardado en una sola línea. Lo volvimos a escribir con su sangría. |
+| Antes del DHCP el cliente necesitaba red para entrar al panel. | Le pusimos primero IP fija (10.10.20.50) y después lo pasamos a DHCP con la reserva. |
 
 </details>
